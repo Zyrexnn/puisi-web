@@ -1,0 +1,41 @@
+/* style.css
+   Minor custom styles on top of Tailwind.
+   Keep it small — Tailwind handles most.
+*/
+
+/* Ensure poem container has cinematic stroke/outline */
+#poem {
+  box-shadow: 0 20px 60px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.02);
+}
+
+/* Emphasis words style */
+.emph {
+  color: #ffd6a5; /* warm highlight for important phrases in dark mode */
+  font-weight: 700;
+  text-decoration: underline wavy rgba(255,50,50,0.15);
+  transition: color .25s ease, transform .18s ease;
+}
+
+/* keywords that will vibrate and become blood-red on hover/trigger */
+.keyword {
+  color: #ffb3b3;
+  font-weight: 800;
+}
+
+/* small responsive tweaks */
+@media (max-width: 640px) {
+  #poem { padding: 1.25rem; }
+}
+
+/* accessible focus outlines */
+.stanza:focus {
+  outline: 3px dashed rgba(255,80,80,0.25);
+  outline-offset: 6px;
+  border-radius: 8px;
+}
+
+/* particles overlay subtle tint for blood-like drift */
+#particles-js {
+  mix-blend-mode: screen;
+  opacity: 0.85;
+}

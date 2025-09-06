@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dalam Derita Tahta yang Busuk </title>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind = {
+      config: {
+        theme: {
+          extend: {
+            colors: {
+              'blood': '#8B0000',
+              'throne-gray': '#6b6b6b',
+              'dusk-0': '#2b0030',
+              'dusk-1': '#180018',
+              'accent-bright': '#ff3b3b'
+            },
+            fontFamily: {
+              serifDramatic: ['"Crimson Text"', 'serif'],
+              ui: ['Inter', 'sans-serif']
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="theme-color" content="#0b0010" />
+  <meta name="description" content="Dalam Derita Tahta yang Busuk — pengalaman puisi interaktif, visual 3D, audio ambient, dan animasi sinematik." />
+  <style>
+    html,body,#app { height:100%; }
+    body {
+      margin:0;
+      background: linear-gradient(180deg, rgba(10,0,20,1) 0%, rgba(16,0,10,1) 60%, rgba(0,0,0,1) 100%);
+      color: #eee;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    #three-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+    #overlay { position: relative; z-index: 10; }
+    .vignette {
+      pointer-events: none;
+      position: fixed; inset: 0; z-index: 9;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 30%, rgba(0,0,0,0.6) 80%, rgba(0,0,0,0.9) 100%);
+      mix-blend-mode: multiply;
+    }
+    .sr-only { position: absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    .crack-letter { display:inline-block; transform-origin:center; will-change: transform, opacity; }
+    .poem-container { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:4rem 1rem; }
+    .stanza {
+      max-width: 880px;
+      background: linear-gradient(180deg, rgba(20,14,20,0.35), rgba(10,8,10,0.6));
+      border-left: 6px solid rgba(139,0,0,0.6);
+      backdrop-filter: blur(6px) saturate(120%);
+    }
+    :focus { outline: 3px solid rgba(255,59,59,0.35); outline-offset: 3px; }
+    .screen-shake { will-change: transform; }
+  </style>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%2300010a%22/><text x=%2250%25%22 y=%2255%25%22 font-size=%2248%22 text-anchor=%22middle%22 fill=%22%23ff3b3b%22 font-family=%22Crimson Text%22>♖</text></svg>">
+</head>
+<body class="antialiased text-gray-100">
+  <a class="sr-only focus:not-sr-only p-2" href="#main">Lewati ke konten</a>
+  <canvas id="three-canvas" aria-hidden="true"></canvas>
+  <div id="particles-js" class="pointer-events-none fixed inset-0 z-5"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div id="overlay" role="application" aria-label="Puisi interaktif Dalam Derita Tahta yang Busuk">
+    <header class="w-full py-8 px-6 sm:px-8 md:px-12 lg:px-20 flex items-center justify-between" role="banner">
+      <div class="flex items-center gap-4">
+        <button id="theme-toggle" aria-pressed="false" aria-label="Toggle theme (fajar/gelap)" class="rounded-full p-2 focus:ring-2 focus:ring-blood bg-white/5 hover:bg-white/10 transition">
+          <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="#ff3b3b"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 7a5 5 0 100 10 5 5 0 000-10z"></path></svg>
+        </button>
+        <h1 id="title" class="text-2xl sm:text-3xl md:text-4xl font-serifDramatic tracking-tight text-white" aria-label="Judul puisi">
+          <noscript><span>Dalam Derita Kekuasaan yang Busuk</span></noscript>
+        </h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="audio-toggle" aria-pressed="false" aria-label="Mute/unmute audio" class="rounded-md px-3 py-2 bg-white/6 hover:bg-white/10 focus:ring-2 focus:ring-blood transition">
+          <span id="audio-label">Mute</span>
+        </button>
+        <button id="revolt" class="bg-blood text-white rounded-md px-4 py-2 font-semibold hover:bg-accent-bright focus:ring-2 focus:ring-blood" aria-label="Bangkitkan Revolusi" title="Bangkitkan Revolusi">
+          Bangkitkan Revolusi
+        </button>
+      </div>
+    </header>
+    <main id="main" class="poem-container" role="main">
+      <article class="stanza p-8 sm:p-12 md:p-16 rounded-2xl shadow-2xl mx-4" aria-labelledby="poem-title">
+        <h2 id="poem-title" class="sr-only">Dalam Derita Kekuasaan yang Busuk</h2>
+        <section class="stanza-block space-y-4 md:space-y-6">
+          <p class="lead text-xs uppercase tracking-widest text-throne-gray/70">Dalam Derita Kekuasaan yang Busuk</p>
+          <div class="poem-lines prose text-white/95 sm:prose-lg max-w-none">
+            <p class="line" data-index="1">Kekuasaan, fatamorgana ontologis,</p>
+            <p class="line" data-index="2">tahta dipahat dari tulang rakyat yang rapuh.</p>
+            <p class="line" data-index="3">Korupsi, iblis dalam jubah sofis,</p>
+            <p class="line" data-index="4">menjarah nurani, meracuni sumur keadilan.</p>
+            <p class="line mt-6" data-index="5">Hukum bertahta di altar kepalsuan,</p>
+            <p class="line" data-index="6">ketidakadilan, silogisme yang cacat,</p>
+            <p class="line" data-index="7">menggenggam erat nadi rakyat yang resah,</p>
+            <p class="line" data-index="8">sementara tiran menari di istana fatamorgana.</p>
+            <p class="line mt-6" data-index="9">Demonstrasi, jerit eksistensi yang terluka,</p>
+            <p class="line" data-index="10">dihantam brutalitas tongkat dan peluru.</p>
+            <p class="line" data-index="11">Aparat, algojo berwajah nihilisme,</p>
+            <p class="line" data-index="12">mengubur dialog dalam asap dan darah.</p>
+            <p class="line mt-6" data-index="13">Oh, pemerintah, bayang absurd Camus,</p>
+            <p class="line" data-index="14">engkau janji harmoni, namun sajikan distopia.</p>
+            <p class="line mt-6" data-index="15">Rakyat bangkit, imperatif Kantian menyeru,</p>
+            <p class="line" data-index="16">robohkan tahta busuk, lahirkan fajar yang jujur.</p>
+          </div>
+          <div class="mt-6 text-sm text-throne-gray/80" aria-hidden="true">
+            <span id="typed-area" class="font-mono"></span>
+          </div>
+        </section>
+      </article>
+    </main>
+    <footer class="w-full py-8 px-6 sm:px-8 md:px-12 lg:px-20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6" role="contentinfo">
+      <div>
+        <blockquote class="italic text-throne-gray/70">"Keabsurdan adalah titik awal kebebasan manusia." — <cite>Albert Camus</cite></blockquote>
+        <p class="text-xs text-throne-gray/60 mt-2">Sosial · Filosofis · Revolusi</p>
+      </div>
+      <div class="flex items-center gap-4">
+        <nav aria-label="Sosial imajiner">
+          <ul class="flex gap-3">
+            <li><a href="#" class="text-sm text-white/80 hover:text-accent-bright" aria-label="Link sosial imajiner Twitter">Twitter</a></li>
+            <li><a href="#" class="text-sm text-white/80 hover:text-accent-bright" aria-label="Link sosial imajiner Mastodon">Mastodon</a></li>
+            <li><a href="#" class="text-sm text-white/80 hover:text-accent-bright" aria-label="Link sosial imajiner Archive">Archive</a></li>
+          </ul>
+        </nav>
+        <div class="text-xs text-throne-gray/60">Dibuat oleh <span aria-hidden="true">@Console_log_if.</span><span class="sr-only">Dibuat oleh , @Console_log_if.</span></div>
+      </div>
+    </footer>
+  </div>
+  <div id="status" class="sr-only" aria-live="polite"></div>
+  <script src="https://unpkg.com/gsap@3.12.2/dist/gsap.min.js" defer></script>
+  <script src="https://unpkg.com/gsap@3.12.2/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://unpkg.com/gsap@3.12.2/dist/MotionPathPlugin.min.js" defer></script>
+  <script src="https://unpkg.com/three@0.158.0/build/three.min.js" defer></script>
+  <script src="https://unpkg.com/three@0.158.0/examples/js/controls/OrbitControls.js" defer></script>
+  <script src="https://unpkg.com/howler@2.2.3/dist/howler.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/typed.js@2.0.12"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ScrollMagic/2.0.8/ScrollMagic.min.js" defer></script>
+  <script defer>
+  (function(){
+    const titleEl = document.getElementById('title');
+    const poemLines = document.querySelectorAll('.poem-lines .line');
+    const audioToggle = document.getElementById('audio-toggle');
+    const audioLabel = document.getElementById('audio-label');
+    const revoltButton = document.getElementById('revolt');
+    const themeToggle = document.getElementById('theme-toggle');
+    const typedArea = document.getElementById('typed-area');
+    const status = document.getElementById('status');
+    const titleText = "Dalam Derita Tahta yang Busuk";
+    titleEl.innerHTML = '';
+    titleText.split('').forEach((ch, i) => {
+      const span = document.createElement('span');
+      span.className = 'crack-letter';
+      span.setAttribute('data-letter-index', i);
+      span.textContent = ch;
+      span.tabIndex = 0;
+      titleEl.appendChild(span);
+    });
+    function animateTitleIntro() {
+      const letters = document.querySelectorAll('#title .crack-letter');
+      gsap.set(letters, {
+        y: (i)=> gsap.utils.random(-120, 120),
+        x: (i)=> gsap.utils.random(-80, 80),
+        rotation: (i)=> gsap.utils.random(-40,40),
+        opacity: 0,
+        filter: "blur(4px) contrast(60%)"
+      });
+      const tl = gsap.timeline();
+      tl.to(letters, {
+        duration: 1.2,
+        y: 0,
+        x:0,
+        rotation: 0,
+        opacity: 1,
+        filter: "blur(0px) contrast(100%)",
+        stagger: { each: 0.04, from: "center" },
+        ease: "power4.out"
+      });
+      tl.to(titleEl, { duration: 0.8, y: 0, repeat: 0, ease: "elastic.out(1, 0.6)" }, "-=0.4");
+    }
+    const typed = new Typed('#typed-area', {
+      strings: ["ditulis oleh roh pemberontak...", "suara yang menolak diam...", "kelam — lalu amuk → fajar"],
+      typeSpeed: 38,
+      backSpeed: 14,
+      backDelay: 2400,
+      startDelay: 1200,
+      loop: true,
+      showCursor: false
+    });
+    function initScrollAnimations() {
+      if (!window.gsap || !gsap.plugins || !gsap.plugins.ScrollTrigger) {
+        poemLines.forEach((el,i)=> { el.style.opacity = 1; });
+        return;
+      }
+      gsap.registerPlugin(ScrollTrigger);
+      poemLines.forEach((el, i) => {
+        const keywords = ['Korupsi','tirani','ketidakadilan','Aparat','distopia','Rakyat','robohkan','tahta','darah','fatamorgana'];
+        let html = el.innerHTML;
+        keywords.forEach(k => {
+          const regex = new RegExp('\\b(' + k + ')\\b', 'gi');
+          html = html.replace(regex, '<span class="keyword text-accent-bright font-semibold" aria-hidden="true">$1</span>');
+        });
+        el.innerHTML = html;
+        gsap.fromTo(el, { y: 30, opacity: 0, filter: "blur(2px)" }, {
+          y: 0, opacity: 1, filter: "blur(0px)", duration: 0.9, ease:"power3.out",
+          scrollTrigger: {
+            trigger: el, start: "top 80%", end: "bottom 20%",
+            toggleActions: "play none none reverse",
+            onEnter: ()=> {
+              const kw = el.querySelectorAll('.keyword');
+              if(kw.length){
+                gsap.fromTo(kw, {scale:1, x:0}, {scale:1.06, x:2, color:"#fff", duration:0.25, yoyo:true, repeat:1});
+                gsap.to(kw, { x: ()=> gsap.utils.random(-2,2), y: ()=> gsap.utils.random(-1,1), duration:0.06, repeat:6, yoyo:true });
+              }
+            }
+          }
+        });
+      });
+    }
+    function initParticles(){
+      if (!window.particlesJS) return;
+      particlesJS("particles-js", {
+        "particles": {
+          "number": { "value": 60, "density": { "enable": true, "value_area": 800 } },
+          "color": { "value": ["#c7a6c7","#2b0030","#8B0000"] },
+          "shape": { "type": "circle" },
+          "opacity": { "value": 0.15, "random": true },
+          "size": { "value": 3, "random": true },
+          "move": { "enable": true, "speed": 0.6, "direction": "top", "random": true, "out_mode": "out" }
+        },
+        "interactivity": {
+          "detect_on": "window",
+          "events": { "onhover": { "enable": false }, "onclick": { "enable": false } }
+        },
+        "retina_detect": true
+      });
+    }
+    let ambient;
+    function initAudio(){
+      ambient = new Howl({
+        src: ['https://cdn.jsdelivr.net/gh/jshlbrd/samples@main/dark-ambient-loop.mp3'],
+        html5: true,
+        loop: true,
+        volume: 0.45,
+        onplayerror: function(){
+          console.warn('Autoplay blocked. Awaiting user gesture to play audio.');
+          status.textContent = "Audio diblokir; tekan 'Mute' untuk menghidupkan suara.";
+        }
+      });
+      try { ambient.play(); audioLabel.textContent = 'Unmute'; audioToggle.setAttribute('aria-pressed', 'false'); }
+      catch(e){ audioLabel.textContent = 'Muted'; audioToggle.setAttribute('aria-pressed','true'); }
+      audioToggle.addEventListener('click', () => {
+        const isMuted = ambient ? ambient.mute() && ambient._muted : true;
+        if (!ambient) return;
+        if (ambient.playing() && !ambient.muted) {
+          ambient.mute(true);
+          audioLabel.textContent = 'Muted';
+          audioToggle.setAttribute('aria-pressed','true');
+          status.textContent = "Audio dimatikan";
+        } else {
+          ambient.mute(false);
+          if (!ambient.playing()) {
+            const tryPlay = ambient.play();
+            if (typeof tryPlay === 'number') { }
+          }
+          audioLabel.textContent = 'Unmute';
+          audioToggle.setAttribute('aria-pressed','false');
+          status.textContent = "Audio dihidupkan";
+        }
+      });
+    }
+    let renderer, scene, camera, controls, throneGroup, dustParticles = [];
+    const canvas = document.getElementById('three-canvas');
+    function initThree(){
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 2000);
+      camera.position.set(0, 1.6, 5);
+      const key = new THREE.DirectionalLight(0xffd6d6, 0.6);
+      key.position.set(-3,5,2);
+      const rim = new THREE.DirectionalLight(0x6b0030, 0.6);
+      rim.position.set(3,2,-2);
+      scene.add(key, rim);
+      scene.fog = new THREE.FogExp2(0x080008, 0.05);
+      throneGroup = new THREE.Group();
+      scene.add(throneGroup);
+      const seatMat = new THREE.MeshStandardMaterial({ color: 0x4b3f3f, roughness: 0.9, metalness: 0.05 });
+      const boneMat = new THREE.MeshStandardMaterial({ color: 0xd9d0c8, roughness: 1 });
+      const rotMat = new THREE.MeshStandardMaterial({ color: 0x2b0010, roughness: 1, emissive:0x300010, emissiveIntensity:0.06 });
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.35, 2.4), seatMat);
+      seat.position.y = 0.6;
+      throneGroup.add(seat);
+      for(let i=0;i<7;i++){
+        const g = new THREE.BoxGeometry(0.4, 1.8 + Math.random()*1.2, 0.2);
+        const shard = new THREE.Mesh(g, seatMat.clone());
+        shard.position.set(-1 + i*0.35 - 0.8, 1.4 + Math.random()*0.3, -0.9 + Math.random()*1.8);
+        shard.rotation.z = (Math.random()-0.5)*0.6;
+        shard.material.color.offsetHSL(0, 0, (Math.random()-0.5)*0.1);
+        throneGroup.add(shard);
+      }
+      for (let i=0;i<10;i++){
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06, 0.9 + Math.random()*1.6, 8), boneMat);
+        b.position.set(Math.random()*2-1, 0.2 + Math.random()*1.4, Math.random()*1.8-0.9);
+        b.rotation.set(Math.random()*2, Math.random()*2, Math.random()*2);
+        throneGroup.add(b);
+      }
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.7, 0.6, 32), rotMat);
+      base.position.y = -0.3;
+      throneGroup.add(base);
+      const dustGeo = new THREE.BufferGeometry();
+      const dustCount = 120;
+      const positions = new Float32Array(dustCount * 3);
+      for (let i=0;i<dustCount;i++){
+        positions[i*3] = (Math.random()-0.5)*8;
+        positions[i*3+1] = Math.random()*3;
+        positions[i*3+2] = (Math.random()-0.5)*8;
+      }
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const dustMat = new THREE.PointsMaterial({ color:0xff3b3b, size: 0.06, transparent:true, opacity:0.06 });
+      const dustPoints = new THREE.Points(dustGeo, dustMat);
+      scene.add(dustPoints);
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enablePan = false;
+      controls.enableZoom = true;
+      controls.minDistance = 2.5;
+      controls.maxDistance = 12;
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.autoRotate = false;
+      window.addEventListener('resize', onWindowResize, { passive: true });
+      animateThree();
+    }
+    function onWindowResize(){
+      if(!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+    let lastTime = 0;
+    function animateThree(now){
+      requestAnimationFrame(animateThree);
+      const t = now * 0.001;
+      if (throneGroup) {
+        throneGroup.rotation.y = Math.sin(t*0.2)*0.04;
+        throneGroup.position.y = Math.sin(t*0.6)*0.03;
+      }
+      if (controls) controls.update();
+      renderer.render(scene, camera);
+    }
+    function explodeThrone(){
+      if (!throneGroup) return;
+      const debris = [];
+      throneGroup.children.forEach(child => {
+        const cloneGeo = child.geometry ? child.geometry.clone() : new THREE.BoxGeometry(0.1,0.1,0.1);
+        const mat = child.material ? child.material.clone() : new THREE.MeshStandardMaterial({color:0x553333});
+        const mesh = new THREE.Mesh(cloneGeo, mat);
+        mesh.position.copy(child.getWorldPosition(new THREE.Vector3()));
+        mesh.quaternion.copy(child.getWorldQuaternion(new THREE.Quaternion()));
+        mesh.scale.copy(child.scale);
+        scene.add(mesh);
+        debris.push(mesh);
+      });
+      throneGroup.visible = false;
+      debris.forEach((d, i) => {
+        const dir = new THREE.Vector3((Math.random()-0.5)*4, 1 + Math.random()*3, (Math.random()-0.5)*4);
+        gsap.to(d.position, {
+          x: d.position.x + dir.x * (1 + Math.random()*3),
+          y: d.position.y + dir.y * (1 + Math.random()*2),
+          z: d.position.z + dir.z * (1 + Math.random()*3),
+          duration: 1.6 + Math.random()*1.4,
+          ease: "power2.out",
+          onComplete: ()=> {
+            gsap.to(d.material, { opacity:0, duration:1.2, onComplete: ()=> scene.remove(d) });
+          }
+        });
+        gsap.to(d.rotation, { x: Math.random()*6, y: Math.random()*6, z: Math.random()*6, duration: 2.4, ease:'none' });
+        gsap.to(d.scale, { x:0.6, y:0.6, z:0.6, duration: 2.6, ease:'power1.out' });
+      });
+      for (let i=0;i<60;i++){
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.03,8,8), new THREE.MeshBasicMaterial({color:0x8B0000}));
+        p.position.set( (Math.random()-0.5)*1.5, 1 + Math.random()*0.8, (Math.random()-0.5)*1.5 );
+        scene.add(p);
+        gsap.to(p.position, {
+          y: p.position.y - (1 + Math.random()*2),
+          x: p.position.x + (Math.random()-0.5)*2,
+          z: p.position.z + (Math.random()-0.5)*2,
+          duration: 1.4 + Math.random(),
+          ease: "power2.out",
+          onComplete: ()=> scene.remove(p)
+        });
+        gsap.to(p.material, { opacity: 0, duration: 1.4 + Math.random(), delay: 0.2 });
+      }
+    }
+    function triggerRevolution() {
+      const overlay = document.getElementById('overlay');
+      gsap.fromTo(overlay, { x: 0 }, { x: 0, duration: 0.1 });
+      gsap.to(overlay, { x: 12, duration: 0.05, yoyo: true, repeat: 12, ease: "power4.inOut" });
+      gsap.to(camera.position, { z: camera.position.z - 1.5, duration: 0.5, ease: "power2.out", onComplete: ()=> {
+        gsap.to(camera.position, { z: 5, duration: 1.6, ease: "elastic.out(1,0.6)" });
+      }});
+      explodeThrone();
+      if (ambient) {
+        const impact = new Howl({ src: ['https://cdn.jsdelivr.net/gh/jshlbrd/samples@main/impact-short.mp3'], volume: 0.9 });
+        impact.play();
+      }
+      gsap.delayedCall(2.0, () => {
+        const dawn = document.createElement('div');
+        dawn.setAttribute('aria-hidden','true');
+        dawn.style.position = 'fixed';
+        dawn.style.inset = '0';
+        dawn.style.zIndex = 9999;
+        dawn.style.background = 'radial-gradient(circle at 50% 30%, rgba(255,80,80,0.85), rgba(24,12,10,0.0) 40%), linear-gradient(180deg, rgba(255,200,180,0.35), rgba(255,170,130,0.05))';
+        dawn.style.pointerEvents = 'none';
+        document.body.appendChild(dawn);
+        gsap.to(dawn, { opacity: 1, duration: 1.6, ease:"power2.inOut" });
+        gsap.delayedCall(6.0, ()=> {
+          gsap.to(dawn, { opacity: 0, duration: 1.2, onComplete: ()=> dawn.remove() });
+        });
+        status.textContent = "Akhir: fajar jujur muncul — puisi mencapai klimaks.";
+      });
+    }
+    function initThemeToggle(){
+      let light = false;
+      themeToggle.addEventListener('click', () => {
+        light = !light;
+        themeToggle.setAttribute('aria-pressed', String(light));
+        document.documentElement.style.setProperty('--theme-bg', light ? '#fff7f5' : '#0b0010');
+        if (light) {
+          gsap.to('body', { background: 'linear-gradient(180deg,#fff7f3,#ffe9d8)', color: '#2b0b07', duration: 0.6 });
+          gsap.to('#title', { color: '#6b0018', duration: 0.6 });
+          status.textContent = "Mode fajar: warna cerah aktif.";
+        } else {
+          gsap.to('body', { background: 'linear-gradient(180deg, rgba(10,0,20,1) 0%, rgba(16,0,10,1) 60%, rgba(0,0,0,1) 100%)', color: '#eee', duration: 0.6 });
+          gsap.to('#title', { color: '#fff', duration: 0.6 });
+          status.textContent = "Mode gelap: warna dramatis aktif.";
+        }
+      });
+    }
+    function initKeyboardShortcuts(){
+      document.addEventListener('keydown', (e)=>{
+        if (e.key === ' ' && (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA')) {
+          e.preventDefault();
+          audioToggle.click();
+        } else if (e.key.toLowerCase() === 'r') {
+          revoltButton.focus();
+          revoltButton.click();
+        }
+      });
+    }
+    function initAll(){
+      animateTitleIntro();
+      try { initThree(); } catch(err){ console.error('Three init error', err); }
+      try { initParticles(); } catch(e){ console.warn('Particles init failed', e); }
+      try { initAudio(); } catch(e){ console.warn('Audio init failed', e); }
+      try { initScrollAnimations(); } catch(e){ console.warn('Scroll animations init failed', e); }
+      initThemeToggle();
+      initKeyboardShortcuts();
+      revoltButton.addEventListener('click', ()=> {
+        revoltButton.setAttribute('aria-busy', 'true');
+        status.textContent = "Revolusi dimulai.";
+        triggerRevolution();
+        setTimeout(()=> revoltButton.removeAttribute('aria-busy'), 4000);
+      });
+      document.getElementById('main').tabIndex = -1;
+      status.textContent = "Halaman siap. Gunakan tombol 'Bangkitkan Revolusi' atau tekan 'R' pada keyboard.";
+    }
+    window.addEventListener('load', () => {
+      setTimeout(initAll, 180);
+    });
+    window.__puisiDebug = {
+      explodeThrone,
+      triggerRevolution,
+      animateTitleIntro
+    };
+  })();
+  </script>
+  <noscript>
+    <style>
+      .poem-lines .line { opacity: 1 !important; transform: none !important; filter:none !important; }
+    </style>
+    <div role="status" aria-live="polite" class="bg-red-900 text-white p-4 text-center">
+      JavaScript dibutuhkan untuk pengalaman penuh. Silakan aktifkan JavaScript untuk melihat animasi dan audio.
+    </div>
+  </noscript>
+</body>
+</html>
+
+
